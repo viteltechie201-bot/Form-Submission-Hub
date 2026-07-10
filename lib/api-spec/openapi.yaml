@@ -51,6 +51,38 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /submissions/{id}/status:
+    get:
+      operationId: getSubmissionStatus
+      tags: [submissions]
+      summary: Check an application's status
+      description: Looks up an application's review status. Requires the matching phone number as a shared secret so applications cannot be enumerated by id alone.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: phone
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 40
+      responses:
+        "200":
+          description: Application status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationStatus"
+        "404":
+          description: No matching application found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     HealthStatus:
@@ -67,6 +99,14 @@ components:
           type: string
       required:
         - error
+    ApplicationStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+      required:
+        - status
     SubmissionInput:
       type: object
       description: Payload submitted from the lead capture form.

@@ -45,3 +45,24 @@ export const CreateSubmissionResponse = zod.object({
 })
 
 
+/**
+ * Looks up an application's review status. Requires the matching phone number as a shared secret so applications cannot be enumerated by id alone.
+ * @summary Check an application's status
+ */
+export const GetSubmissionStatusParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const getSubmissionStatusQueryPhoneMax = 40;
+
+
+
+export const GetSubmissionStatusQueryParams = zod.object({
+  "phone": zod.coerce.string().min(1).max(getSubmissionStatusQueryPhoneMax)
+})
+
+export const GetSubmissionStatusResponse = zod.object({
+  "status": zod.enum(['pending', 'approved', 'rejected'])
+})
+
+

@@ -1,7 +1,12 @@
 import { Router, type IRouter } from "express";
+import { eq } from "drizzle-orm";
 import { db, submissionsTable } from "@workspace/db";
-import { CreateSubmissionBody, CreateSubmissionResponse } from "@workspace/api-zod";
-import { notifyTelegram } from "../lib/telegram";
+import {
+  CreateSubmissionBody,
+  CreateSubmissionResponse,
+  GetSubmissionStatusResponse,
+} from "@workspace/api-zod";
+import { sendApprovalRequest } from "../lib/telegram";
 
 const router: IRouter = Router();
 
@@ -52,12 +57,23 @@ router.post("/submissions", async (req, res): Promise<void> => {
     return;
   }
 
-  // Notify the administrator via Telegram. This never blocks or fails the
-  // response — a Telegram outage should not prevent the lead from being saved.
-  void notifyTelegram({
+  // Notify the administrator via Telegram with Approve/Reject buttons. This
+  // never blocks or fails the response — a Telegram outage should not
+  // prevent the lead from being saved. Best-effort persist the sent
+  // message's identity so the bot can edit it once a decision is made.
+  void sendApprovalRequest({
+    id: submission.id,
     fullName: submission.fullName,
     phone: submission.phone,
     email: submission.email,
+  }).then((sent) => {
+    if (!sent) return;
+    return db
+      .update(submissionsTable)
+      .set({ telegramChatId: sent.chatId, telegramMessageId: sent.messageId })
+      .where(eq(submissionsTable.id, submission.id));
+  }).catch((err) => {
+    req.log.error({ err }, "Failed to record Telegram message reference");
   });
 
   res.status(201).json(CreateSubmissionResponse.parse(submission));
@@ -66,5 +82,30 @@ router.post("/submissions", async (req, res): Promise<void> => {
 // Note: there is intentionally no GET /submissions route. Lead data (name,
 // phone, email) must not be readable without authentication/authorization,
 // and this app has no admin auth layer yet.
+
+router.get("/submissions/:id/status", async (req, res): Promise<void> => {
+  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = Number.parseInt(rawId, 10);
+  const phone = typeof req.query.phone === "string" ? req.query.phone.trim() : "";
+
+  if (!Number.isInteger(id) || !phone) {
+    res.status(400).json({ error: "A valid application id and phone number are required." });
+    return;
+  }
+
+  const [submission] = await db
+    .select()
+    .from(submissionsTable)
+    .where(eq(submissionsTable.id, id));
+
+  // Require the phone number to match (case-insensitive) so applications
+  // cannot be enumerated by id alone — treat any mismatch as "not found".
+  if (!submission || submission.phone.trim().toLowerCase() !== phone.toLowerCase()) {
+    res.status(404).json({ error: "No matching application found." });
+    return;
+  }
+
+  res.json(GetSubmissionStatusResponse.parse({ status: submission.status }));
+});
 
 export default router;

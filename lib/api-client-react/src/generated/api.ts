@@ -20,7 +20,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ApplicationStatus,
   ErrorResponse,
+  GetSubmissionStatusParams,
   HealthStatus,
   Submission,
   SubmissionInput
@@ -202,4 +204,94 @@ export const useCreateSubmission = <TError = ErrorType<ErrorResponse>,
       > => {
       return useMutation(getCreateSubmissionMutationOptions(options));
     }
+
+export const getGetSubmissionStatusUrl = (id: number,
+    params: GetSubmissionStatusParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/submissions/${id}/status?${stringifiedParams}` : `/api/submissions/${id}/status`
+}
+
+/**
+ * Looks up an application's review status. Requires the matching phone number as a shared secret so applications cannot be enumerated by id alone.
+ * @summary Check an application's status
+ */
+export const getSubmissionStatus = async (id: number,
+    params: GetSubmissionStatusParams, options?: RequestInit): Promise<ApplicationStatus> => {
+
+  return customFetch<ApplicationStatus>(getGetSubmissionStatusUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSubmissionStatusQueryKey = (id: number,
+    params?: GetSubmissionStatusParams,) => {
+    return [
+    `/api/submissions/${id}/status`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetSubmissionStatusQueryOptions = <TData = Awaited<ReturnType<typeof getSubmissionStatus>>, TError = ErrorType<ErrorResponse>>(id: number,
+    params: GetSubmissionStatusParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSubmissionStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSubmissionStatusQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSubmissionStatus>>> = ({ signal }) => getSubmissionStatus(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSubmissionStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSubmissionStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getSubmissionStatus>>>
+export type GetSubmissionStatusQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Check an application's status
+ */
+
+export function useGetSubmissionStatus<TData = Awaited<ReturnType<typeof getSubmissionStatus>>, TError = ErrorType<ErrorResponse>>(
+ id: number,
+    params: GetSubmissionStatusParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSubmissionStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSubmissionStatusQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 

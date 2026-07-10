@@ -8,8 +8,12 @@ export const submissionsTable = pgTable("submissions", {
   fullName: text("full_name").notNull(),
   phone: text("phone").notNull(),
   email: text("email"),
-  // Simple lifecycle status for the admin's review workflow.
+  // Lifecycle status for the admin's review workflow: "pending" | "approved" | "rejected".
   status: text("status").notNull().default("pending"),
+  // Identifies the Telegram approval message so it can be edited (buttons
+  // removed, decision reflected) once the administrator responds.
+  telegramChatId: text("telegram_chat_id"),
+  telegramMessageId: integer("telegram_message_id"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

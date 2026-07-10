@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Link } from 'wouter';
 
 const formSchema = z.object({
   fullName: z.string().trim().min(1, 'Please enter your full name.'),
@@ -19,6 +20,7 @@ type FormValues = z.infer<typeof formSchema>;
 
 export default function Home() {
   const [isSuccess, setIsSuccess] = useState(false);
+  const [submittedId, setSubmittedId] = useState<number | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const form = useForm<FormValues>({
@@ -35,13 +37,14 @@ export default function Home() {
   const onSubmit = async (values: FormValues) => {
     setSubmitError(null);
     try {
-      await createSubmission.mutateAsync({
+      const submission = await createSubmission.mutateAsync({
         data: {
           fullName: values.fullName,
           phone: values.phone,
           email: values.email || null,
         },
       });
+      setSubmittedId(submission.id);
       setIsSuccess(true);
     } catch (error: any) {
       if (error?.data?.error) {
@@ -183,16 +186,28 @@ export default function Home() {
                 <p className="text-muted-foreground text-lg max-w-[280px]">
                   I've got your details right here. Keep your phone close—I'll be calling you shortly.
                 </p>
-                <Button 
-                  variant="outline" 
-                  className="mt-8 border-border hover:bg-muted text-foreground"
-                  onClick={() => {
-                    setIsSuccess(false);
-                    form.reset();
-                  }}
-                >
-                  Submit another inquiry
-                </Button>
+                {submittedId != null && (
+                  <p className="text-sm text-muted-foreground">
+                    Your application ID is <span className="font-semibold text-foreground">{submittedId}</span>. Save it to check your status later.
+                  </p>
+                )}
+                <div className="flex flex-col sm:flex-row gap-3 mt-8">
+                  <Button 
+                    variant="outline" 
+                    className="border-border hover:bg-muted text-foreground"
+                    onClick={() => {
+                      setIsSuccess(false);
+                      form.reset();
+                    }}
+                  >
+                    Submit another inquiry
+                  </Button>
+                  <Link href="/status">
+                    <Button variant="ghost" className="text-foreground">
+                      Check my status
+                    </Button>
+                  </Link>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>

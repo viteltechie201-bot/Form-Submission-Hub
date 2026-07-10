@@ -13,6 +13,19 @@ export interface ErrorResponse {
   error: string;
 }
 
+export type ApplicationStatusStatus = typeof ApplicationStatusStatus[keyof typeof ApplicationStatusStatus];
+
+
+export const ApplicationStatusStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface ApplicationStatus {
+  status: ApplicationStatusStatus;
+}
+
 /**
  * Payload submitted from the lead capture form.
  */
@@ -43,4 +56,12 @@ export interface Submission {
   status: string;
   createdAt: string;
 }
+
+export type GetSubmissionStatusParams = {
+/**
+ * @minLength 1
+ * @maxLength 40
+ */
+phone: string;
+};
 
