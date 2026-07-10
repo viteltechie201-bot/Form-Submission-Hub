@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Lead Capture Form"
+version = "1.0.0"
+id = "artifacts/lead-form"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18164
+
+[services.development]
+run = "pnpm --filter @workspace/lead-form run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/lead-form", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/lead-form/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18164"
+BASE_PATH = "/"
